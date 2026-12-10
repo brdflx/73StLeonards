@@ -1,3 +1,4 @@
+keep_vars = true
 name = "73stleonards-studio"
 main = "worker.js"
 compatibility_date = "2026-12-01"
