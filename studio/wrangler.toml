@@ -8,7 +8,7 @@ preview_urls = false
 [vars]
 GITHUB_REPO = "brdflx/73StLeonards"
 GITHUB_BRANCH = "main"
-# Configure ACCESS_ISSUER and ACCESS_AUD before deployment.
+# OAuth credentials are stored in Cloudflare dashboard; never commit them.
 # Bind private KV namespace as DRAFTS.
 # Set GITHUB_TOKEN using wrangler secret put GITHUB_TOKEN.
 
