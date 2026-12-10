@@ -1,4 +1,4 @@
-import { jwtVerify, createRemoteJWKSet } from 'jose';
+import { authenticate } from './auth.js';
 import { sanitize } from './sanitize.js';
 import { renderStudio } from './ui.js';
 
@@ -37,16 +37,14 @@ async function publish(env,d){
 }
 export default {async fetch(req,env){
  try{
- if(!env.ACCESS_ISSUER||!env.ACCESS_AUD||!env.DRAFTS||!env.GITHUB_TOKEN)return new Response('Studio not configured',{status:503,headers});
- const issuer=env.ACCESS_ISSUER.replace(/\/$/,'');
- const token=req.headers.get('Cf-Access-Jwt-Assertion');
- if(!token)return new Response('Unauthorized',{status:401,headers});
- try{await jwtVerify(token,createRemoteJWKSet(new URL(issuer+'/cdn-cgi/access/certs')),{issuer,audience:env.ACCESS_AUD,algorithms:['RS256']});}catch{return new Response('Unauthorized',{status:401,headers});}
+ if(!env.DRAFTS||!env.GITHUB_TOKEN)return new Response('Studio not configured',{status:503,headers});
+ const auth=await authenticate(req,env);
+ if(auth)return auth;
  const u=new URL(req.url);
  if(req.method!=='GET' && req.headers.get('Origin')!==u.origin)return json({error:'Invalid origin'},403);
- if(u.pathname==='/')return new Response(renderStudio(),{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline' 'self'; img-src https: data:; frame-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"}});
- if(u.pathname==='/api/drafts'&&req.method==='GET'){const list=await env.DRAFTS.list({prefix:'draft:'});return json(await Promise.all(list.keys.map(k=>env.DRAFTS.get(k.name,'json'))));}
- if(u.pathname==='/api/drafts'&&req.method==='POST'){const d=await req.json();if(!valid(d))return json({error:'Invalid article'},400);await env.DRAFTS.put('draft:'+d.slug,JSON.stringify(d));return json({ok:true});}
+ if(u.pathname==='/'&&req.method==='GET'){const nonce=crypto.randomUUID().replaceAll('-','');return new Response(renderStudio().replace('<script>','<script nonce="'+nonce+'">'),{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'self'; script-src 'nonce-"+nonce+"'; style-src 'unsafe-inline' 'self'; img-src https: data:; frame-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"}});}
+ if(u.pathname==='/api/drafts'&&req.method==='GET'){const list=await env.DRAFTS.list({prefix:'draft:'});return json(await Promise.all(list.keys.map(async k=>{const d=await env.DRAFTS.get(k.name,'json');return d?{...d,body:sanitize(d.body)}:null})));}
+ if(u.pathname==='/api/drafts'&&req.method==='POST'){const d=await req.json();if(!valid(d))return json({error:'Invalid article'},400);await env.DRAFTS.put('draft:'+d.slug,JSON.stringify({...d,body:sanitize(d.body)}));return json({ok:true});}
  if(u.pathname==='/api/publish'&&req.method==='POST'){const d=await req.json();if(!valid(d))return json({error:'Invalid article'},400);const sha=await publish(env,d);return json({ok:true,sha});}
  if(u.pathname==='/api/preview'&&req.method==='POST'){const d=await req.json();if(!valid(d))return json({error:'Invalid article'},400);return json({html:article(d)});}
  if(u.pathname==='/style.css'&&req.method==='GET'){const f=await gh(env,'contents/style.css');return new Response(decode(f.content),{headers:{...headers,'Content-Type':'text/css'}});}
