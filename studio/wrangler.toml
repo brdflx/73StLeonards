@@ -10,3 +10,7 @@ GITHUB_BRANCH = "main"
 # Configure ACCESS_ISSUER and ACCESS_AUD before deployment.
 # Bind private KV namespace as DRAFTS.
 # Set GITHUB_TOKEN using wrangler secret put GITHUB_TOKEN.
+
+[[kv_namespaces]]
+binding = "DRAFTS"
+id = "ee9ff1d4e5824f73811bda5e4589dea9"
