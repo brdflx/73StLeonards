@@ -1,0 +1,2 @@
+import sanitizeHtml from 'sanitize-html';
+export const sanitize = html=>sanitizeHtml(html,{allowedTags:['p','br','strong','b','em','i','u','s','h3','h4','blockquote','ul','ol','li','a','sup','section','img','figure','figcaption'],allowedAttributes:{a:['href','id','class'],sup:['id'],li:['id'],section:['class'],img:['src','alt','width','height']},allowedSchemes:['https','http','mailto'],allowProtocolRelative:false});
