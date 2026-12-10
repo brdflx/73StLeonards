@@ -176,3 +176,9 @@ sup a {
   margin-left: 4px;
   text-decoration: none;
 }
+
+/* Responsive media in articles; existing layout is unchanged. */
+article img {
+  max-width: 100%;
+  height: auto;
+}
